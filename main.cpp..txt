@@ -1,0 +1,62 @@
+#include <iostream>
+#include <string>
+#include <stdexcept>
+#include <numeric>
+#include <sstream>
+using namespace std;
+
+int mod26(int n) { return (n % 26 + 26) % 26; }
+
+string letters(string s, bool spaces = false) {
+    string result;
+    for (char c : s) {
+        if (c >= 'a' && c <= 'z') c = char(c - 'a' + 'A');
+        if (c >= 'A' && c <= 'Z') result += c;
+        else if (!(spaces && c == ' '))
+            throw invalid_argument("Use English letters only.");
+    }
+    if (result.empty()) throw invalid_argument("Empty text or key.");
+    return result;
+}
+
+string readText(const string& prompt) {
+    cout << prompt;
+    string s;
+    getline(cin, s);
+    return s;
+}
+
+string phrase(const string& raw, bool spaces = false) {
+    string s = letters(raw, spaces);
+    if (s.size() < 10) throw invalid_argument("Minimum 10 letters.");
+    return s;
+}
+
+string autokey(const string& s, const string& seed, bool decrypt = false) {
+    string stream = seed;
+    string out;
+    for (size_t i = 0; i < s.size(); ++i) {
+        int k = stream[i] - 'A';
+        char result = char('A' + mod26(s[i] - 'A' + (decrypt ? -k : k)));
+        out += result;
+        // Extend with this layer's plaintext, not ciphertext.
+        stream += decrypt ? result : s[i];
+    }
+    return out;
+}
+
+int main() {
+    try {
+        string input = phrase(readText("Input from Vigenere: "));
+        string seed = letters(readText("Initial key: "));
+        string encrypted = autokey(input, seed);
+        string decrypted = autokey(encrypted, seed, true);
+        cout << "\nInput: " << input << '\n';
+        cout << "Encrypted: " << encrypted << '\n';
+        cout << "Decrypted: " << decrypted << '\n';
+        return decrypted == input ? 0 : 2;
+    } catch (const exception& e) {
+        cerr << "Error: " << e.what() << '\n';
+        return 1;
+    }
+}
